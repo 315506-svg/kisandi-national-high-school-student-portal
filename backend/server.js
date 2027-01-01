@@ -12,7 +12,7 @@ app.set("trust proxy", 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json());
 app.use(cors({
-  origin: process.env.FRONTEND_URL,
+  origin: new URL(process.env.FRONTEND_URL).origin,
   credentials: true
 }));
 
