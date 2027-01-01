@@ -259,15 +259,8 @@
         <div class="container">
           <div class="section-head reveal"><div class="eyebrow" style="color:#987044">We're here to help</div><h2>Contact the school</h2><p>Send a question about portal access or grade-record assistance.</p></div>
           <div class="contact-grid">
-            <div class="card reveal"><h3>Kisandi National High School</h3><p class="muted">For official assistance, please contact the school office or your class adviser. Replace the map query below with the school's verified address if needed.</p><iframe class="map" title="Map showing Kisandi National High School search location" loading="lazy" src="https://www.google.com/maps?q=Kisandi%20National%20High%20School%2C%20Gingoog%20City%2C%20Philippines&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
-            <form class="card reveal" id="contactForm" novalidate><h3>Send a message</h3>
-              <label for="contactName">Full name</label><input id="contactName" name="name" autocomplete="name" required minlength="2" placeholder="Your name">
-              <label for="contactEmail">Email address</label><input id="contactEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
-              <label for="contactTopic">Topic</label><select id="contactTopic" name="topic" required><option value="">Choose a topic</option><option>Portal login assistance</option><option>Grade record concern</option><option>General inquiry</option></select>
-              <label for="contactMessage">Message</label><textarea id="contactMessage" name="message" required minlength="10" placeholder="How can the school help?"></textarea>
-              <button class="btn btn-dark" type="submit" style="margin-top:14px">Validate message <i class="fa-solid fa-paper-plane"></i></button><p class="form-msg" id="contactStatus" role="status"></p>
-              <p class="muted" style="font-size:.75rem">Demo form: connect this form to the school's approved email or help-desk backend before publishing.</p>
-            </form>
+            <div class="card reveal"><h3>Kisandi National High School</h3><p class="muted">For official assistance, please contact the school office or your class adviser.</p><iframe class="map" title="Map showing Kisandi National High School search location" loading="lazy" src="https://www.google.com/maps?q=Kisandi%20National%20High%20School%2C%20Gingoog%20City%2C%20Philippines&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+            <div class="card reveal"><h3>Need help?</h3><p class="muted">For portal access or grade-record assistance, contact the school office or your class adviser through an official school channel.</p></div>
           </div>
         </div>
       </section>
@@ -278,19 +271,10 @@
       <div class="container portal-shell">
         <div class="section-head"><div class="eyebrow" style="color:#987044">Secure portal access</div><h2>Welcome back.</h2><p>Choose your account type and sign in using your school-issued credentials.</p></div>
         <div class="panel login-panel">
-          <div class="notice"><strong>School account sign-in plan</strong><br>Administrators and teachers will use their authorized DepEd account. Students will use their school Microsoft account. The buttons below are integration placeholders in this preview; real sign-in requires the school's approved identity-provider configuration and secure server-side verification.</div>
-          <button id="depedLogin" class="btn btn-dark" type="button" style="width:100%;margin:7px 0"><i class="fa-solid fa-building-columns"></i> Continue with DepEd Account (Admin / Teacher)</button>
+          <div class="notice"><strong>School account sign-in plan</strong><br>Administrator sign-in is restricted to <strong>315506@deped.gov.ph</strong>. Students will use their school Microsoft account.</div>
+          <button id="depedLogin" class="btn btn-dark" type="button" style="width:100%;margin:7px 0"><i class="fa-solid fa-building-columns"></i> Continue with DepEd Account (315506@deped.gov.ph)</button>
           <button id="microsoftLogin" class="btn btn-outline" type="button" style="width:100%;margin:7px 0"><i class="fa-brands fa-microsoft"></i> Continue with Microsoft (Student)</button>
           <p id="loginStatus" class="form-msg" role="status" aria-live="polite"></p>
-          <details style="margin:14px 0"><summary style="cursor:pointer;font-weight:700">Open local preview login (testing only)</summary>
-            <form id="loginForm" style="margin-top:12px">
-              <label for="role">Preview account type</label><select id="role" required><option value="student">Student</option><option value="admin">Administrator</option></select>
-              <label for="username">Username / Student ID</label><input id="username" required autocomplete="username" placeholder="Enter demo ID">
-              <label for="password">Demo password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Enter demo password">
-              <button class="btn btn-light" style="width:100%;margin-top:12px" type="submit">Sign in to preview</button>
-            </form>
-            <small>Demo only: admin / admin123 · student 2026001 / student123. These credentials are not secure and must never be used for real student records.</small>
-          </details>
           <button class="btn btn-outline" data-route="home" style="width:100%">Back to home</button>
         </div>
       </div>
@@ -301,7 +285,7 @@
       <div class="container portal-shell">
         <div class="dashboard-head"><div><div class="eyebrow" style="color:#987044">Administrator workspace</div><h2>Grade management</h2><p class="muted">Manage grade records by grade level and grading period.</p></div><button class="btn btn-outline" data-logout>Sign out</button></div>
         <div class="panel">
-          <div class="notice"><strong>Prototype storage notice:</strong> imported and manually entered records are saved only in this browser's local storage. They are not securely shared with other devices or users. The import tool demonstrates the workflow; a live school portal needs a shared, secured database and verified student roster.</div>
+          <div class="notice"><strong>Shared grade records:</strong> grades are stored in the private Google Sheet. Student sign-in email is matched to an Active Student in the Students tab, then records are shown by Student ID.</div></div>
           <form id="gradeForm">
             <div class="field-row">
               <div><label for="studentId">Student ID</label><input id="studentId" required placeholder="e.g. 2026001"></div>
@@ -316,13 +300,15 @@
           </form>
         </div>
         <div class="panel" style="margin-top:18px">
-          <div class="dashboard-head"><div><div class="eyebrow" style="color:#987044">School account directory</div><h3>Student and teacher account records</h3><p class="muted">Google Sheets can maintain the student and teacher account roster, role assignments, section details, and account-to-grade-level mapping.</p></div><span class="grade-pill">Roster template</span></div>
-          <div class="notice"><strong>Recommended roster columns:</strong> Account Email, Full Name, Role (Student / Teacher / Admin), Student ID or Employee ID, Grade Level, Section, Status. Do not put passwords in Google Sheets. DepEd and Microsoft must verify identities; the portal should only use the verified email and role mapping to grant access.</div>
-          <button id="downloadRosterTemplate" class="btn btn-light" type="button"><i class="fa-solid fa-file-arrow-down"></i> Download account roster template</button>
+          <div class="dashboard-head"><div><div class="eyebrow" style="color:#987044">Google Forms enrollment</div><h3>Create the student enrollment/application form</h3><p class="muted">Use the authorized DepEd Google account to create the form under the Department of Education account.</p></div><span class="grade-pill">DepEd Google account</span></div>
+          <div class="notice"><strong>After creation:</strong> open the form, go to Settings, and enable the Department of Education organization restriction so only verified DepEd Google accounts can open it. The form owner should remain <strong>315506@deped.gov.ph</strong>.</div>
+          <button id="createEnrollmentForm" class="btn btn-dark" type="button"><i class="fa-brands fa-google"></i> Create enrollment/application form</button>
+          <a id="enrollmentFormLink" class="btn btn-light hidden" target="_blank" rel="noopener" style="margin-left:10px">Open enrollment/application form</a>
+          <p id="formStatus" class="form-msg" role="status" aria-live="polite"></p>
         </div>
         <div class="panel" style="margin-top:18px">
           <div class="dashboard-head"><div><div class="eyebrow" style="color:#987044">Bulk grade distribution</div><h3>Upload one grade sheet</h3><p class="muted">Import a completed Google Forms / Google Sheets export in CSV or Excel format.</p></div><span class="grade-pill">CSV · XLSX · XLS</span></div>
-          <div class="notice"><strong>Expected columns:</strong> Student ID, Student Name, Grade Level, Subject, Quarter, Grade, School Year. Column order does not matter. The selected grade level and subject are used to validate the upload before import. Choose “All subjects in this file” only for a multi-subject sheet.</div>
+          <div class="notice"><strong>Expected columns:</strong> Student ID, Student Name, Grade Level, Subject, Quarter, Grade, School Year. Column order does not matter. Each Student ID must be listed as Active in the Students tab. The selected grade level and subject validate the upload.</div></div>
           <div class="field-row" style="align-items:end">
             <div><label for="uploadGradeLevel">Select grade level</label><select id="uploadGradeLevel"><option value="">Choose grade level first</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option></select></div>
             <div><label for="uploadSubject">Select subject / learning area</label><select id="uploadSubject"><option value="">Choose subject first</option><option value="__ALL__">All subjects in this file</option><option>English</option><option>Filipino</option><option>Mathematics</option><option>Science</option><option>Araling Panlipunan</option><option>MAPEH</option><option>Technology and Livelihood Education (TLE)</option><option>Values Education / ESP</option><option>Oral Communication</option><option>Reading and Writing</option><option>General Mathematics</option><option>Statistics and Probability</option><option>Earth and Life Science</option><option>Physical Science</option><option>Practical Research</option><option>Other / specialized subject</option></select></div>
@@ -330,14 +316,14 @@
           </div>
           <div class="field-row" style="align-items:end">
             <div style="grid-column:span 2"><label for="gradeFile">Choose your completed grade sheet</label><input id="gradeFile" type="file" accept=".csv,.xlsx,.xls" /></div>
-            <div><button id="downloadTemplate" class="btn btn-light" type="button"><i class="fa-solid fa-file-arrow-down"></i> Download sample template</button></div>
+            <div><button id="downloadTemplate" class="btn btn-light" type="button"><i class="fa-solid fa-file-arrow-down"></i> Download grade CSV template</button></div>
           </div>
           <p id="importStatus" class="form-msg" role="status" aria-live="polite"></p>
           <div id="importSummary" class="notice hidden" aria-live="polite"></div>
           <div id="importPreview" class="table-wrap" style="margin-top:12px"></div>
-          <button id="confirmImport" class="btn btn-dark hidden" type="button" style="margin-top:14px"><i class="fa-solid fa-cloud-arrow-up"></i> Import valid grades</button>
+          <button id="confirmImport" class="btn btn-dark hidden" type="button" style="margin-top:14px"><i class="fa-solid fa-cloud-arrow-up"></i> Save valid grades to Google Sheets</button>
         </div>
-        <div class="panel" style="margin-top:18px"><div class="dashboard-head"><div><h3>Grade records by level and subject</h3><p class="muted">Filter the records by grade level and learning area · demo storage in this browser</p></div><div class="field-row"><div><label for="adminLevelFilter">Show grade level</label><select id="adminLevelFilter"><option value="all">All grade levels</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option><option>Unassigned</option></select></div><div><label for="adminSubjectFilter">Show subject</label><select id="adminSubjectFilter"><option value="all">All subjects</option></select></div></div><button id="exportGrades" class="btn btn-light"><i class="fa-solid fa-download"></i> Export CSV</button></div><div class="table-wrap" id="adminTable"></div></div>
+        <div class="panel" style="margin-top:18px"><div class="dashboard-head"><div><h3>Grade records by level and subject</h3><p class="muted">Filter the records by grade level and learning area from the shared Google Sheet</p></div><div class="field-row"><div><label for="adminLevelFilter">Show grade level</label><select id="adminLevelFilter"><option value="all">All grade levels</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option><option>Unassigned</option></select></div><div><label for="adminSubjectFilter">Show subject</label><select id="adminSubjectFilter"><option value="all">All subjects</option></select></div></div><button id="exportGrades" class="btn btn-light"><i class="fa-solid fa-download"></i> Export CSV</button></div><div class="table-wrap" id="adminTable"></div></div>
       </div>
     </section>
 
@@ -345,7 +331,7 @@
     <section id="studentView" class="app-view hidden">
       <div class="container portal-shell">
         <div class="dashboard-head"><div><div class="eyebrow" style="color:#987044">Student workspace</div><h2>My academic records</h2><p class="muted" id="studentWelcome">Your grades, in one place.</p></div><button class="btn btn-outline" data-logout>Sign out</button></div>
-        <div class="panel"><div class="notice">For questions about a grade, contact your subject teacher or the school administrator. This page is a prototype and should be connected to a secure school database for real student records.</div>
+        <div class="panel"><div class="notice">For questions about a grade, contact your subject teacher or the school administrator.</div>
           <div class="toolbar"><div><label for="filterPeriod">Filter by grading period</label><select id="filterPeriod"><option value="all">All periods</option><option>1st Quarter</option><option>2nd Quarter</option><option>3rd Quarter</option><option>4th Quarter</option></select></div><div><label for="filterYear">School year</label><select id="filterYear"><option value="all">All school years</option></select></div></div>
           <div id="studentTable" class="table-wrap"></div>
         </div>
@@ -372,12 +358,9 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script type="text/babel">
     /*
-      This file is a front-end demonstration. Grade-level separation and file validation are simulated in the browser. DepEd and Microsoft sign-in buttons are placeholders, not real authentication. Never use this as a live student information system without secure backend services.
+      Authentication is handled by the portal backend. Grade access is enforced by backend routes, while CSV parsing and preview are performed in the browser.
     */
     const { useState } = React;
-    const STORAGE_KEY = "kisandi_portal_demo_grades_v1";
-    const readGrades = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; } };
-    const writeGrades = (rows) => localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
 
     function GradeTable({ rows, admin = false }) {
       if (!rows.length) return <div className="empty"><i className="fa-regular fa-folder-open"></i><p>No grade records found yet.</p></div>;
@@ -393,8 +376,30 @@
     // Navigation and view state
     const views = ["homeView","loginView","adminView","studentView"];
     let currentUser = null;
-    const getGrades = () => { try{return JSON.parse(localStorage.getItem("kisandi_portal_demo_grades_v1")||"[]")}catch{return []} };
-    const setGrades = rows => localStorage.setItem("kisandi_portal_demo_grades_v1",JSON.stringify(rows));
+    let gradeCache = [];
+    let gradeLoadError = "";
+    const getGrades = () => gradeCache;
+
+    async function refreshGradesFromServer(){
+      const response=await fetch(AUTH_API+"/grades",{credentials:"include"});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Could not load grades.");
+      gradeCache=Array.isArray(result)?result:[];
+      gradeLoadError="";
+      return gradeCache;
+    }
+    async function saveGradesToServer(rows){
+      const response=await fetch(AUTH_API+"/grades/import",{
+        method:"POST",credentials:"include",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({rows})
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Could not save grades.");
+      await refreshGradesFromServer();
+      return result;
+    }
+
     const showView = name => {
       views.forEach(id=>document.getElementById(id).classList.toggle("hidden",id!==name+"View"));
       document.getElementById("navWrap").classList.remove("open");
@@ -408,35 +413,59 @@
       e.preventDefault();showView("home");setTimeout(()=>document.querySelector(el.getAttribute("href"))?.scrollIntoView({behavior:"smooth"}),100);
     }));
     document.getElementById("menuToggle").addEventListener("click",()=>{const wrap=document.getElementById("navWrap");const open=wrap.classList.toggle("open");document.getElementById("menuToggle").setAttribute("aria-expanded",String(open));});
-    document.querySelectorAll("[data-logout]").forEach(b=>b.addEventListener("click",()=>{currentUser=null;showView("home")}));
+    document.querySelectorAll("[data-logout]").forEach(b=>b.addEventListener("click",async()=>{
+      try{await fetch(AUTH_API+"/auth/logout",{method:"POST",credentials:"include"});}catch{}
+      currentUser=null;showView("home");
+    }));
 
-    // Identity-provider buttons are deliberately non-authenticating placeholders.
-    // Live DepEd / Microsoft OAuth must be configured on a trusted backend.
+    const AUTH_API = "https://kisandi-portal-auth.onrender.com";
+
+    async function syncAuthSession(){
+      try{
+        const response=await fetch(AUTH_API+"/auth/session",{credentials:"include"});
+        if(!response.ok)return;
+        const user=await response.json();
+        currentUser={role:user.role,username:user.email};
+        try{await refreshGradesFromServer();}catch(error){gradeCache=[];gradeLoadError=error.message;}
+        showView(user.role);
+        if(user.role==="student")document.getElementById("studentWelcome").textContent="Welcome, "+user.name+". Review your recorded grades below.";
+      }catch{}
+    }
+    syncAuthSession();
+
+    const formsParams=new URLSearchParams(window.location.search);
+    const createdFormUrl=formsParams.get("form_url");
+    if(formsParams.get("forms")==="success"&&createdFormUrl){
+      localStorage.setItem("kisandi_enrollment_form_url",createdFormUrl);
+      document.getElementById("enrollmentFormLink").href=createdFormUrl;
+      document.getElementById("enrollmentFormLink").classList.remove("hidden");
+      document.getElementById("formStatus").textContent="Enrollment/application form created successfully. Set the DepEd organization restriction in Google Forms Settings.";
+      history.replaceState({},document.title,window.location.pathname);
+    }else{
+      const savedFormUrl=localStorage.getItem("kisandi_enrollment_form_url");
+      if(savedFormUrl){document.getElementById("enrollmentFormLink").href=savedFormUrl;document.getElementById("enrollmentFormLink").classList.remove("hidden");}
+    }
+
+    document.getElementById("createEnrollmentForm").addEventListener("click",()=>{
+      window.location.href=AUTH_API+"/auth/google/forms/start";
+    });
+
     document.getElementById("depedLogin").addEventListener("click",()=>{
-      document.getElementById("loginStatus").textContent="DepEd sign-in is not connected in this offline preview. Live setup needs the approved DepEd identity provider, registered application, redirect URL, and server-side token validation.";
+      window.location.href=AUTH_API+"/auth/google/start";
     });
     document.getElementById("microsoftLogin").addEventListener("click",()=>{
-      document.getElementById("loginStatus").textContent="Microsoft sign-in is not connected in this offline preview. Live setup needs the school's Microsoft Entra tenant, app registration, redirect URL, and server-side token validation.";
+      window.location.href=AUTH_API+"/auth/microsoft/start";
     });
 
-    // Demo-only credentials. Replace with server-side authentication before deployment.
-    document.getElementById("loginForm").addEventListener("submit",e=>{
-      e.preventDefault();const role=document.getElementById("role").value, username=document.getElementById("username").value.trim(), password=document.getElementById("password").value;
-      const ok=(role==="admin"&&username==="admin"&&password==="admin123")||(role==="student"&&username==="2026001"&&password==="student123");
-      const status=document.getElementById("loginStatus");
-      if(!ok){status.textContent="Sign-in details not recognized. Please check your credentials or contact the school administrator.";return;}
-      currentUser={role,username};status.textContent="";showView(role);
-      if(role==="student")document.getElementById("studentWelcome").textContent="Welcome, Student ID "+username+". Review your recorded grades below.";
-    });
-
-    // Administrator form: local browser demo persistence only.
-    document.getElementById("gradeForm").addEventListener("submit",e=>{
-      e.preventDefault();const row={id:Date.now().toString(),studentId:document.getElementById("studentId").value.trim(),studentName:document.getElementById("studentName").value.trim(),gradeLevel:document.getElementById("gradeLevel").value,subject:document.getElementById("subject").value.trim(),period:document.getElementById("period").value,grade:Number(document.getElementById("grade").value),schoolYear:document.getElementById("schoolYear").value.trim()};
+    // Administrator grade entry writes through the authenticated backend to Google Sheets.
+    document.getElementById("gradeForm").addEventListener("submit",async e=>{
+      e.preventDefault();const row={studentId:document.getElementById("studentId").value.trim(),studentName:document.getElementById("studentName").value.trim(),gradeLevel:document.getElementById("gradeLevel").value,subject:document.getElementById("subject").value.trim(),period:document.getElementById("period").value,grade:Number(document.getElementById("grade").value),schoolYear:document.getElementById("schoolYear").value.trim()};
       if(!row.studentId||!row.studentName||!row.gradeLevel||!row.subject||row.grade<0||row.grade>100){document.getElementById("gradeStatus").textContent="Please complete all fields and enter a grade from 0 to 100.";return;}
-      const rows=getGrades();rows.push(row);setGrades(rows);document.getElementById("gradeStatus").textContent="Grade saved in this browser.";e.target.reset();document.getElementById("schoolYear").value="2026–2027";renderAdmin();
+      try{const result=await saveGradesToServer([row]);document.getElementById("gradeStatus").textContent=result.inserted?"Grade saved to Google Sheets.":"A matching grade record already exists.";e.target.reset();document.getElementById("schoolYear").value="2026â€“2027";renderAdmin();}
+      catch(error){document.getElementById("gradeStatus").textContent=error.message;}
     });
 
-    // Bulk CSV / Excel import demonstration. No file is uploaded to a server.
+    // CSV / Excel rows are validated in the browser and saved by the authenticated backend.
     let pendingImport = [];
     const headerAliases = {
       studentId: ["studentid","studentnumber","learnerid","lrn","id","studentno"],
@@ -501,22 +530,20 @@
         } else { document.getElementById("importPreview").innerHTML="<p class='muted'>There are no new valid records to import. Correct the listed rows or choose another file.</p>"; }
       } catch(err){status.textContent="Could not read this file: "+err.message;pendingImport=[];}
     });
-    document.getElementById("confirmImport").addEventListener("click",()=>{
+    document.getElementById("confirmImport").addEventListener("click",async()=>{
       if(!pendingImport.length)return;
-      if(!confirm("Import "+pendingImport.length+" new grade record(s)? Existing matching records will not be overwritten."))return;
-      const rows=getGrades();setGrades(rows.concat(pendingImport));
-      document.getElementById("importStatus").textContent=pendingImport.length+" grade record(s) imported into this browser's demo storage.";
-      document.getElementById("importSummary").classList.add("hidden");document.getElementById("importPreview").innerHTML="";document.getElementById("confirmImport").classList.add("hidden");
-      pendingImport=[];importFile.value="";renderAdmin();
+      if(!confirm("Import "+pendingImport.length+" new grade record(s) into the shared grade sheet?"))return;
+      const button=document.getElementById("confirmImport");button.disabled=true;
+      try{
+        const result=await saveGradesToServer(pendingImport);
+        document.getElementById("importStatus").textContent=result.inserted+" grade record(s) saved to Google Sheets; "+result.duplicates+" duplicate(s) skipped.";
+        document.getElementById("importSummary").classList.add("hidden");document.getElementById("importPreview").innerHTML="";
+        pendingImport=[];importFile.value="";button.classList.add("hidden");renderAdmin();
+      }catch(error){document.getElementById("importStatus").textContent=error.message;}
+      finally{button.disabled=false;}
     });
-    document.getElementById("downloadRosterTemplate").addEventListener("click",()=>{
-      const rows=[["Account Email","Full Name","Role","Student ID or Employee ID","Grade Level","Section","Status"],["student@example.edu.ph","Juan Dela Cruz","Student","2026001","Grade 7","7-A","Active"],["teacher@example.edu.ph","Sample Teacher","Teacher","EMP-001","Grade 7","7-A","Active"],["admin@example.edu.ph","Sample Administrator","Admin","EMP-002","","","Active"]];
-      const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
-      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="kisandi_account_roster_template.csv";a.click();URL.revokeObjectURL(url);
-    });
-
     document.getElementById("downloadTemplate").addEventListener("click",()=>{
-      const rows=[ ["Student ID","Student Name","Grade Level","Subject","Quarter","Grade","School Year"], ["2026001","Juan Dela Cruz","Grade 7","Mathematics","1st Quarter","90","2026-2027"], ["2026002","Maria Santos","Grade 8","English","1st Quarter","94","2026-2027"] ];
+      const rows=[["Student ID","Student Name","Grade Level","Subject","Quarter","Grade","School Year"]];
       const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
       const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="kisandi_grade_upload_template.csv";a.click();URL.revokeObjectURL(url);
     });
@@ -529,6 +556,7 @@
       if(subjects.includes(previous))select.value=previous;
     }
     function renderAdmin(){
+      if(gradeLoadError){document.getElementById("adminTable").textContent=gradeLoadError;return;}
       const level=document.getElementById("adminLevelFilter")?.value||"all";
       const subject=document.getElementById("adminSubjectFilter")?.value||"all";
       const rows=getGrades().filter(r=>(level==="all"||(r.gradeLevel||"Unassigned")===level)&&(subject==="all"||r.subject===subject));
@@ -537,13 +565,20 @@
     }
     document.getElementById("adminLevelFilter").addEventListener("change",renderAdmin);
     document.getElementById("adminSubjectFilter").addEventListener("change",renderAdmin);
-    document.getElementById("adminTable").addEventListener("click",e=>{
+    document.getElementById("adminTable").addEventListener("click",async e=>{
       const btn=e.target.closest("[data-delete]");if(!btn)return;
-      if(confirm("Delete this demo grade record?")){setGrades(getGrades().filter(r=>r.id!==btn.dataset.delete));renderAdmin();}
+      if(!confirm("Delete this grade record from Google Sheets?"))return;
+      try{
+        const response=await fetch(AUTH_API+"/grades/"+encodeURIComponent(btn.dataset.delete),{method:"DELETE",credentials:"include"});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.error||"Could not delete grade.");
+        await refreshGradesFromServer();renderAdmin();
+      }catch(error){document.getElementById("importStatus").textContent=error.message;}
     });
     function renderStudent(){
       if(!currentUser||currentUser.role!=="student")return;
-      const rows=getGrades().filter(r=>r.studentId===currentUser.username);
+      if(gradeLoadError){document.getElementById("studentTable").textContent=gradeLoadError;return;}
+      const rows=getGrades();
       const period=document.getElementById("filterPeriod").value,year=document.getElementById("filterYear").value;
       const years=[...new Set(rows.map(r=>r.schoolYear))];document.getElementById("filterYear").innerHTML='<option value="all">All school years</option>'+years.map(y=>`<option>${escapeHtml(y)}</option>`).join("");
       const filtered=rows.filter(r=>(period==="all"||r.period===period)&&(year==="all"||r.schoolYear===year));
@@ -555,15 +590,7 @@
     document.getElementById("exportGrades").addEventListener("click",()=>{
       const rows=getGrades();const keys=["studentId","studentName","gradeLevel","subject","period","grade","schoolYear"];
       const csv=[keys.join(","),...rows.map(r=>keys.map(k=>'"'+String(r[k]).replace(/"/g,'""')+'"').join(","))].join("\n");
-      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="kisandi-demo-grades.csv";a.click();URL.revokeObjectURL(url);
-    });
-
-    // Contact form validation (demo: no message is transmitted).
-    document.getElementById("contactForm").addEventListener("submit",e=>{
-      e.preventDefault();const form=e.currentTarget,status=document.getElementById("contactStatus");
-      if(!form.checkValidity()){form.reportValidity();status.textContent="Please complete the required fields with valid information.";return;}
-      status.textContent="Your message passed validation. Connect this form to the school's approved messaging service to send it.";
-      form.reset();
+      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="kisandi-grades.csv";a.click();URL.revokeObjectURL(url);
     });
 
     // FAQ accordion with keyboard-accessible native buttons.
