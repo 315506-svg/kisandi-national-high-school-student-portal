@@ -321,6 +321,13 @@
           <button id="downloadRosterTemplate" class="btn btn-light" type="button"><i class="fa-solid fa-file-arrow-down"></i> Download account roster template</button>
         </div>
         <div class="panel" style="margin-top:18px">
+          <div class="dashboard-head"><div><div class="eyebrow" style="color:#987044">Google Forms enrollment</div><h3>Create the student enrollment/application form</h3><p class="muted">Use the authorized DepEd Google account to create the form under the Department of Education account.</p></div><span class="grade-pill">DepEd Google account</span></div>
+          <div class="notice"><strong>After creation:</strong> open the form, go to Settings, and enable the Department of Education organization restriction so only verified DepEd Google accounts can open it. The form owner should remain <strong>315506@deped.gov.ph</strong>.</div>
+          <button id="createEnrollmentForm" class="btn btn-dark" type="button"><i class="fa-brands fa-google"></i> Create enrollment/application form</button>
+          <a id="enrollmentFormLink" class="btn btn-light hidden" target="_blank" rel="noopener" style="margin-left:10px">Open enrollment/application form</a>
+          <p id="formStatus" class="form-msg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="panel" style="margin-top:18px">
           <div class="dashboard-head"><div><div class="eyebrow" style="color:#987044">Bulk grade distribution</div><h3>Upload one grade sheet</h3><p class="muted">Import a completed Google Forms / Google Sheets export in CSV or Excel format.</p></div><span class="grade-pill">CSV · XLSX · XLS</span></div>
           <div class="notice"><strong>Expected columns:</strong> Student ID, Student Name, Grade Level, Subject, Quarter, Grade, School Year. Column order does not matter. The selected grade level and subject are used to validate the upload before import. Choose “All subjects in this file” only for a multi-subject sheet.</div>
           <div class="field-row" style="align-items:end">
@@ -426,6 +433,23 @@
       }catch{}
     }
     syncAuthSession();
+
+    const formsParams=new URLSearchParams(window.location.search);
+    const createdFormUrl=formsParams.get("form_url");
+    if(formsParams.get("forms")==="success"&&createdFormUrl){
+      localStorage.setItem("kisandi_enrollment_form_url",createdFormUrl);
+      document.getElementById("enrollmentFormLink").href=createdFormUrl;
+      document.getElementById("enrollmentFormLink").classList.remove("hidden");
+      document.getElementById("formStatus").textContent="Enrollment/application form created successfully. Set the DepEd organization restriction in Google Forms Settings.";
+      history.replaceState({},document.title,window.location.pathname);
+    }else{
+      const savedFormUrl=localStorage.getItem("kisandi_enrollment_form_url");
+      if(savedFormUrl){document.getElementById("enrollmentFormLink").href=savedFormUrl;document.getElementById("enrollmentFormLink").classList.remove("hidden");}
+    }
+
+    document.getElementById("createEnrollmentForm").addEventListener("click",()=>{
+      window.location.href=AUTH_API+"/auth/google/forms/start";
+    });
 
     document.getElementById("depedLogin").addEventListener("click",()=>{
       window.location.href=AUTH_API+"/auth/google/start";
