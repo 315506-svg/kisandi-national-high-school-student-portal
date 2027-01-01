@@ -208,7 +208,7 @@ app.post("/grades/import", requireGradeAdmin, async (req, res) => {
       if (!row.studentId || !row.studentName || !row.gradeLevel || !row.subject ||
           !row.period || !row.schoolYear || String(input.grade ?? "").trim() === "" ||
           !Number.isFinite(row.grade) || row.grade < 0 || row.grade > 100) {
-        return res.status(400).json({ error: "Row " + (index + 2) + " is missing a required value or has a grade outside 0–100." });
+        return res.status(400).json({ error: "Row " + (index + 2) + " is missing a required value or has a grade outside 0â€“100." });
       }
       if (!activeStudentIds.has(normalizeStudentId(row.studentId))) {
         return res.status(400).json({ error: "Row " + (index + 2) + " has a Student ID that is not active in the Students sheet." });
@@ -307,14 +307,14 @@ function endOAuth(req, provider, expectedState) {
 }
 
 function safeRedirect(req, role) {
-  const url = new URL(FRONTEND_URL + "/");
+  const url = new URL(FRONTEND_URL);
   url.searchParams.set("auth", "success");
   url.searchParams.set("role", role);
   return url.toString();
 }
 
 function formsRedirect(req, formUrl, editUrl) {
-  const url = new URL(FRONTEND_URL + "/");
+  const url = new URL(FRONTEND_URL);
   url.searchParams.set("forms", "success");
   url.searchParams.set("form_url", formUrl);
   url.searchParams.set("edit_url", editUrl);
@@ -322,7 +322,7 @@ function formsRedirect(req, formUrl, editUrl) {
 }
 
 function authFailure(req, res, error) {
-  const url = new URL(FRONTEND_URL + "/");
+  const url = new URL(FRONTEND_URL);
   url.searchParams.set("auth", "error");
   url.searchParams.set("message", error.message || "Sign-in failed.");
   res.redirect(url.toString());
