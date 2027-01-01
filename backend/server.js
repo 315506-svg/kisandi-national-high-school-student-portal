@@ -32,6 +32,10 @@ if (missing.length) {
 
 const GOOGLE_DOMAIN = (process.env.DEPED_GOOGLE_DOMAIN || "deped.gov.ph").toLowerCase();
 const ADMIN_GOOGLE_EMAIL = (process.env.ADMIN_GOOGLE_EMAIL || "315506@deped.gov.ph").toLowerCase();
+const ADMIN_GOOGLE_ALIASES = new Set([
+  ADMIN_GOOGLE_EMAIL,
+  "315506@o365.deped.gov.ph"
+]);
 const MICROSOFT_DOMAIN = (process.env.MICROSOFT_TENANT_DOMAIN || "r10.deped.gov.ph").toLowerCase();
 const MICROSOFT_TENANT_ID = process.env.MICROSOFT_TENANT_ID || "10acd7cc-8b0e-43e4-9c0a-e836d6406084";
 const FRONTEND_URL = process.env.FRONTEND_URL.replace(/\/$/, "");
@@ -129,6 +133,7 @@ app.get("/auth/google/start", (req, res, next) => {
       nonce: oauth.nonce,
       hd: GOOGLE_DOMAIN,
       prompt: "select_account",
+      login_hint: ADMIN_GOOGLE_EMAIL,
       redirect_uri: BASE_URL + "/auth/google/callback"
     }));
   } catch (error) {
@@ -146,7 +151,7 @@ app.get("/auth/google/callback", async (req, res, next) => {
     );
     const claims = tokenSet.claims();
     const email = String(claims.email || "").toLowerCase();
-    if (!claims.email_verified || claims.hd !== GOOGLE_DOMAIN || email !== ADMIN_GOOGLE_EMAIL) {
+    if (!claims.email_verified || claims.hd !== GOOGLE_DOMAIN || !ADMIN_GOOGLE_ALIASES.has(email)) {
       throw new Error("Administrator sign-in is restricted to " + ADMIN_GOOGLE_EMAIL + ".");
     }
     req.session.user = {
@@ -263,7 +268,7 @@ app.get("/auth/google/forms/callback", async (req, res, next) => {
     );
     const claims = tokenSet.claims();
     const email = String(claims.email || "").toLowerCase();
-    if (!claims.email_verified || claims.hd !== GOOGLE_DOMAIN || email !== ADMIN_GOOGLE_EMAIL) {
+    if (!claims.email_verified || claims.hd !== GOOGLE_DOMAIN || !ADMIN_GOOGLE_ALIASES.has(email)) {
       throw new Error("Form creation is restricted to " + ADMIN_GOOGLE_EMAIL + ".");
     }
     if (!tokenSet.refresh_token) throw new Error("Google did not return a refresh token. Restart form authorization and choose the DepEd account.");
