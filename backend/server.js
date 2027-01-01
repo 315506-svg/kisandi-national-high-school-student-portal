@@ -10,7 +10,7 @@ const { Issuer, generators } = require("openid-client");
 const app = express();
 app.set("trust proxy", 1);
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use(cors({
   origin: new URL(process.env.FRONTEND_URL).origin,
   credentials: true
@@ -56,6 +56,212 @@ app.use(session({
     maxAge: 8 * 60 * 60 * 1000
   }
 }));
+
+
+const GOOGLE_SHEETS_ID = process.env.GOOGLE_SHEETS_ID || "";
+const GOOGLE_SERVICE_ACCOUNT_JSON = process.env.GOOGLE_SERVICE_ACCOUNT_JSON || "";
+let googleAccessToken = "";
+let googleAccessTokenExpiresAt = 0;
+
+async function getGoogleSheetsAccessToken() {
+  if (googleAccessToken && Date.now() < googleAccessTokenExpiresAt - 60000) return googleAccessToken;
+  if (!GOOGLE_SHEETS_ID || !GOOGLE_SERVICE_ACCOUNT_JSON) throw new Error("Google Sheets is not configured on the backend yet.");
+  let credentials;
+  try { credentials = JSON.parse(GOOGLE_SERVICE_ACCOUNT_JSON); }
+  catch { throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON must contain the service-account JSON."); }
+  if (!credentials.client_email || !credentials.private_key) {
+    throw new Error("The service-account JSON is missing client_email or private_key.");
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const unsigned = encode({ alg: "RS256", typ: "JWT" }) + "." + encode({
+    iss: credentials.client_email,
+    scope: "https://www.googleapis.com/auth/spreadsheets",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600
+  });
+  const signature = crypto.sign("RSA-SHA256", Buffer.from(unsigned), credentials.private_key).toString("base64url");
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: unsigned + "." + signature
+    })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.access_token) throw new Error("Google rejected the service-account credentials.");
+  googleAccessToken = result.access_token;
+  googleAccessTokenExpiresAt = Date.now() + Number(result.expires_in || 3600) * 1000;
+  return googleAccessToken;
+}
+
+function googleSheetRangeUrl(range) {
+  return "https://sheets.googleapis.com/v4/spreadsheets/" +
+    encodeURIComponent(GOOGLE_SHEETS_ID) + "/values/" + encodeURIComponent(range);
+}
+
+async function googleSheetsRequest(url, method = "GET", body) {
+  const token = await getGoogleSheetsAccessToken();
+  const response = await fetch(url, {
+    method,
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error((result.error && result.error.message) || "Google Sheets request failed.");
+  return result;
+}
+
+async function readGoogleSheet(range) {
+  const result = await googleSheetsRequest(googleSheetRangeUrl(range));
+  return result.values || [];
+}
+
+function normalizeStudentId(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function gradeRecordKey(row) {
+  return [
+    normalizeStudentId(row.studentId),
+    String(row.subject || "").trim().toLowerCase(),
+    String(row.period || "").trim().toLowerCase(),
+    String(row.schoolYear || "").trim().toLowerCase()
+  ].join("|");
+}
+
+function gradeFromSheetRow(values) {
+  const row = {
+    studentId: String(values[0] ?? "").trim(),
+    studentName: String(values[1] ?? "").trim(),
+    gradeLevel: String(values[2] ?? "").trim(),
+    subject: String(values[3] ?? "").trim(),
+    period: String(values[4] ?? "").trim(),
+    grade: Number(values[5]),
+    schoolYear: String(values[6] ?? "").trim()
+  };
+  row.id = crypto.createHash("sha256").update(gradeRecordKey(row)).digest("hex").slice(0, 24);
+  return row;
+}
+
+function requireGradeAdmin(req, res, next) {
+  if (!req.session.user) return res.status(401).json({ error: "Sign in to continue." });
+  if (req.session.user.role !== "admin") return res.status(403).json({ error: "Administrator access is required." });
+  next();
+}
+
+app.get("/grades", async (req, res) => {
+  if (!req.session.user) return res.status(401).json({ error: "Sign in to view grades." });
+  try {
+    const values = await readGoogleSheet("Grades!A:G");
+    const rows = values.slice(1).map(gradeFromSheetRow).filter(row => row.studentId && row.subject);
+    if (req.session.user.role === "admin") return res.json(rows);
+    if (req.session.user.role !== "student") return res.status(403).json({ error: "This account cannot view grades." });
+
+    const email = String(req.session.user.email || "").trim().toLowerCase();
+    const roster = await readGoogleSheet("Students!A:G");
+    const account = roster.slice(1).find(row =>
+      String(row[0] || "").trim().toLowerCase() === email &&
+      String(row[2] || "").trim().toLowerCase() === "student" &&
+      String(row[6] || "").trim().toLowerCase() === "active"
+    );
+    if (!account || !String(account[3] || "").trim()) {
+      return res.status(403).json({ error: "Your active student account is not linked in the Students sheet." });
+    }
+    const studentId = normalizeStudentId(account[3]);
+    return res.json(rows.filter(row => normalizeStudentId(row.studentId) === studentId));
+  } catch (error) {
+    console.error("Grade read failed:", error.message);
+    return res.status(503).json({ error: error.message || "Could not load grades from Google Sheets." });
+  }
+});
+
+app.post("/grades/import", requireGradeAdmin, async (req, res) => {
+  try {
+    const inputRows = req.body && req.body.rows;
+    if (!Array.isArray(inputRows) || inputRows.length === 0 || inputRows.length > 5000) {
+      return res.status(400).json({ error: "Send between 1 and 5,000 grade rows." });
+    }
+    const roster = await readGoogleSheet("Students!A:G");
+    const activeStudentIds = new Set(roster.slice(1)
+      .filter(row =>
+        String(row[2] || "").trim().toLowerCase() === "student" &&
+        String(row[6] || "").trim().toLowerCase() === "active"
+      )
+      .map(row => normalizeStudentId(row[3]))
+      .filter(Boolean));
+
+    const rows = [];
+    for (let index = 0; index < inputRows.length; index += 1) {
+      const input = inputRows[index] || {};
+      const row = {
+        studentId: String(input.studentId || "").trim(),
+        studentName: String(input.studentName || "").trim(),
+        gradeLevel: String(input.gradeLevel || "").trim(),
+        subject: String(input.subject || "").trim(),
+        period: String(input.period || "").trim(),
+        grade: Number(input.grade),
+        schoolYear: String(input.schoolYear || "").trim()
+      };
+      if (!row.studentId || !row.studentName || !row.gradeLevel || !row.subject ||
+          !row.period || !row.schoolYear || String(input.grade ?? "").trim() === "" ||
+          !Number.isFinite(row.grade) || row.grade < 0 || row.grade > 100) {
+        return res.status(400).json({ error: "Row " + (index + 2) + " is missing a required value or has a grade outside 0–100." });
+      }
+      if (!activeStudentIds.has(normalizeStudentId(row.studentId))) {
+        return res.status(400).json({ error: "Row " + (index + 2) + " has a Student ID that is not active in the Students sheet." });
+      }
+      rows.push(row);
+    }
+
+    const existingValues = await readGoogleSheet("Grades!A:G");
+    const existingKeys = new Set(existingValues.slice(1)
+      .map(gradeFromSheetRow)
+      .filter(row => row.studentId && row.subject)
+      .map(gradeRecordKey));
+    const newRows = [];
+    let duplicates = 0;
+    for (const row of rows) {
+      const key = gradeRecordKey(row);
+      if (existingKeys.has(key)) duplicates += 1;
+      else { existingKeys.add(key); newRows.push(row); }
+    }
+    if (newRows.length) {
+      await googleSheetsRequest(
+        googleSheetRangeUrl("Grades!A:G") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+        "POST",
+        { values: newRows.map(row => [
+          row.studentId, row.studentName, row.gradeLevel, row.subject,
+          row.period, row.grade, row.schoolYear
+        ]) }
+      );
+    }
+    return res.json({ inserted: newRows.length, duplicates });
+  } catch (error) {
+    console.error("Grade import failed:", error.message);
+    return res.status(503).json({ error: error.message || "Could not save grades to Google Sheets." });
+  }
+});
+
+app.delete("/grades/:id", requireGradeAdmin, async (req, res) => {
+  try {
+    const values = await readGoogleSheet("Grades!A:G");
+    const index = values.slice(1).findIndex(row => gradeFromSheetRow(row).id === req.params.id);
+    if (index < 0) return res.status(404).json({ error: "Grade record not found." });
+    const sheetRow = index + 2;
+    await googleSheetsRequest(
+      googleSheetRangeUrl("Grades!A" + sheetRow + ":G" + sheetRow) + ":clear",
+      "POST",
+      {}
+    );
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error("Grade delete failed:", error.message);
+    return res.status(503).json({ error: error.message || "Could not delete the grade from Google Sheets." });
+  }
+});
 
 let googleClient;
 let microsoftClient;
