@@ -35,6 +35,8 @@ const MICROSOFT_DOMAIN = (process.env.MICROSOFT_TENANT_DOMAIN || "r10.deped.gov.
 const MICROSOFT_TENANT_ID = process.env.MICROSOFT_TENANT_ID || "10acd7cc-8b0e-43e4-9c0a-e836d6406084";
 const FRONTEND_URL = process.env.FRONTEND_URL.replace(/\/$/, "");
 const BASE_URL = process.env.BASE_URL.replace(/\/$/, "");
+const FORMS_BODY_SCOPE = "https://www.googleapis.com/auth/forms.body";
+const FORMS_RESPONSES_SCOPE = "https://www.googleapis.com/auth/forms.responses.readonly";
 
 app.use(session({
   name: "kisandi_portal_session",
@@ -58,7 +60,7 @@ async function createClients() {
   googleClient = new googleIssuer.Client({
     client_id: process.env.GOOGLE_CLIENT_ID,
     client_secret: process.env.GOOGLE_CLIENT_SECRET,
-    redirect_uris: [BASE_URL + "/auth/google/callback"],
+    redirect_uris: [BASE_URL + "/auth/google/callback", BASE_URL + "/auth/google/forms/callback"],
     response_types: ["code"]
   });
 
@@ -97,6 +99,14 @@ function safeRedirect(req, role) {
   const url = new URL(FRONTEND_URL + "/");
   url.searchParams.set("auth", "success");
   url.searchParams.set("role", role);
+  return url.toString();
+}
+
+function formsRedirect(req, formUrl, editUrl) {
+  const url = new URL(FRONTEND_URL + "/");
+  url.searchParams.set("forms", "success");
+  url.searchParams.set("form_url", formUrl);
+  url.searchParams.set("edit_url", editUrl);
   return url.toString();
 }
 
@@ -147,6 +157,116 @@ app.get("/auth/google/callback", async (req, res, next) => {
     req.session.save(error => {
       if (error) throw error;
       res.redirect(safeRedirect(req, "admin"));
+    });
+
+    app.get("/auth/google/forms/start", (req, res, next) => {
+      try {
+        const oauth = beginOAuth(req, "google_forms");
+        res.redirect(googleClient.authorizationUrl({
+          scope: "openid email profile " + FORMS_BODY_SCOPE + " " + FORMS_RESPONSES_SCOPE,
+          state: oauth.state,
+          nonce: oauth.nonce,
+          hd: GOOGLE_DOMAIN,
+          prompt: "consent",
+          access_type: "offline",
+          redirect_uri: BASE_URL + "/auth/google/forms/callback"
+        }));
+      } catch (error) {
+        next(error);
+      }
+    });
+
+    async function createEnrollmentForm(refreshToken) {
+      const tokenSet = await googleClient.refresh(refreshToken);
+      const accessToken = tokenSet.access_token;
+      if (!accessToken) throw new Error("Google did not return a Forms API access token.");
+
+      const createResponse = await fetch("https://forms.googleapis.com/v1/forms", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + accessToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          info: {
+            title: "Kisandi NHS Student Enrollment/Application",
+            documentTitle: "Kisandi NHS Student Enrollment/Application",
+            description: "For authorized Kisandi NHS administrators to complete on behalf of a student. Only verified DepEd Google accounts should access this form."
+          }
+        })
+      });
+      if (!createResponse.ok) throw new Error("Google Forms API could not create the form.");
+      const form = await createResponse.json();
+
+      const questions = [
+        ["Full name of student", "text", true],
+        ["LRN / Student ID", "text", true],
+        ["Grade level", "dropdown", true, ["Grade 7","Grade 8","Grade 9","Grade 10","Grade 11","Grade 12"]],
+        ["Section", "text", false],
+        ["Date of birth", "date", true],
+        ["Sex", "dropdown", true, ["Female","Male","Prefer not to say"]],
+        ["Parent / guardian name", "text", true],
+        ["Parent / guardian contact number", "text", true],
+        ["Home address", "paragraph", true],
+        ["Enrollment status", "dropdown", true, ["New","Continuing","Returning","Transferee"]],
+        ["School year", "text", true],
+        ["Administrator / encoder name", "text", true]
+      ];
+      const requests = questions.map((q, index) => {
+        const question = { required: q[2] };
+        if (q[1] === "dropdown") {
+          question.choiceQuestion = { type: "DROP_DOWN", options: q[3].map(value => ({ value })) };
+        } else if (q[1] === "date") {
+          question.dateQuestion = { includeTime: false };
+        } else {
+          question.textQuestion = { paragraph: q[1] === "paragraph" };
+        }
+        return {
+          createItem: {
+            item: { title: q[0], questionItem: { question } },
+            location: { index }
+          }
+        };
+      });
+      const updateResponse = await fetch("https://forms.googleapis.com/v1/forms/" + form.formId + ":batchUpdate", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + accessToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ requests })
+      });
+      if (!updateResponse.ok) throw new Error("Google Forms API could not add the enrollment questions.");
+
+      return {
+        formUrl: form.responderUri,
+        editUrl: "https://docs.google.com/forms/d/" + form.formId + "/edit"
+      };
+    }
+
+    app.get("/auth/google/forms/callback", async (req, res, next) => {
+      try {
+        const oauth = endOAuth(req, "google_forms", req.query.state);
+        const tokenSet = await googleClient.callback(
+          BASE_URL + "/auth/google/forms/callback",
+          req.query,
+          { state: oauth.state, nonce: oauth.nonce }
+        );
+        const claims = tokenSet.claims();
+        const email = String(claims.email || "").toLowerCase();
+        if (!claims.email_verified || claims.hd !== GOOGLE_DOMAIN || !email.endsWith("@" + GOOGLE_DOMAIN)) {
+          throw new Error("Only verified @" + GOOGLE_DOMAIN + " DepEd Google accounts may create the form.");
+        }
+        if (!tokenSet.refresh_token) throw new Error("Google did not return a refresh token. Restart form authorization and choose the DepEd account.");
+        const created = await createEnrollmentForm(tokenSet.refresh_token);
+        delete req.session.oauth;
+        req.session.save(error => {
+          if (error) throw error;
+          res.redirect(formsRedirect(req, created.formUrl, created.editUrl));
+        });
+      } catch (error) {
+        next(error);
+      }
     });
   } catch (error) {
     next(error);
@@ -214,7 +334,7 @@ app.post("/auth/logout", (req, res) => {
 });
 
 app.use((error, req, res, next) => {
-  if (req.path.startsWith("/auth/google/callback") || req.path.startsWith("/auth/microsoft/callback")) {
+  if (req.path.startsWith("/auth/google/callback") || req.path.startsWith("/auth/google/forms/callback") || req.path.startsWith("/auth/microsoft/callback")) {
     return authFailure(req, res, error);
   }
   console.error(error);
