@@ -162,15 +162,18 @@ app.get("/auth/google/callback", async (req, res, next) => {
     app.get("/auth/google/forms/start", (req, res, next) => {
       try {
         const oauth = beginOAuth(req, "google_forms");
-        res.redirect(googleClient.authorizationUrl({
+        const params = new URLSearchParams({
+          client_id: process.env.GOOGLE_CLIENT_ID,
+          redirect_uri: BASE_URL + "/auth/google/forms/callback",
+          response_type: "code",
           scope: "openid email profile " + FORMS_BODY_SCOPE + " " + FORMS_RESPONSES_SCOPE,
           state: oauth.state,
           nonce: oauth.nonce,
           hd: GOOGLE_DOMAIN,
           prompt: "consent",
-          access_type: "offline",
-          redirect_uri: BASE_URL + "/auth/google/forms/callback"
-        }));
+          access_type: "offline"
+        });
+        res.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params.toString());
       } catch (error) {
         next(error);
       }
