@@ -208,7 +208,7 @@ app.post("/grades/import", requireGradeAdmin, async (req, res) => {
       if (!row.studentId || !row.studentName || !row.gradeLevel || !row.subject ||
           !row.period || !row.schoolYear || String(input.grade ?? "").trim() === "" ||
           !Number.isFinite(row.grade) || row.grade < 0 || row.grade > 100) {
-        return res.status(400).json({ error: "Row " + (index + 2) + " is missing a required value or has a grade outside 0â€“100." });
+        return res.status(400).json({ error: "Row " + (index + 2) + " is missing a required value or has a grade outside 0Ã¢â‚¬â€œ100." });
       }
       if (!activeStudentIds.has(normalizeStudentId(row.studentId))) {
         return res.status(400).json({ error: "Row " + (index + 2) + " has a Student ID that is not active in the Students sheet." });
@@ -263,6 +263,36 @@ app.delete("/grades/:id", requireGradeAdmin, async (req, res) => {
   }
 });
 
+app.post("/support/messages", async (req, res) => {
+  const user = req.session.user;
+  if (!user) return res.status(401).json({ error: "Sign in with your school account to send a message." });
+  const name = String(req.body && req.body.name || "").trim();
+  const subject = String(req.body && req.body.subject || "").trim();
+  const message = String(req.body && req.body.message || "").trim();
+  if (!name || name.length > 120 || !subject || subject.length > 160 || !message || message.length > 5000) {
+    return res.status(400).json({ error: "Enter your name, a subject, and a message of up to 5,000 characters." });
+  }
+  try {
+    const values = [
+      new Date().toISOString(),
+      String(user.email || "").trim(),
+      String(user.role || "").trim(),
+      name,
+      subject,
+      message,
+      "New"
+    ];
+    await googleSheetsRequest(
+      googleSheetRangeUrl("Messages!A:G") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+      "POST",
+      { values: [values] }
+    );
+    return res.status(201).json({ ok: true });
+  } catch (error) {
+    console.error("Support message save failed:", error.message);
+    return res.status(503).json({ error: error.message || "Could not save the message to Google Sheets." });
+  }
+});
 let googleClient;
 let microsoftClient;
 
