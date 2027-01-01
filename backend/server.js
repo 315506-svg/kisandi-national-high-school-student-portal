@@ -182,6 +182,7 @@ app.get("/auth/google/forms/start", (req, res, next) => {
       nonce: oauth.nonce,
       hd: GOOGLE_DOMAIN,
       prompt: "consent",
+      login_hint: ADMIN_GOOGLE_EMAIL,
       access_type: "offline"
     });
     res.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params.toString());
