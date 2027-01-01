@@ -128,7 +128,8 @@ app.get("/auth/google/start", (req, res, next) => {
       state: oauth.state,
       nonce: oauth.nonce,
       hd: GOOGLE_DOMAIN,
-      prompt: "select_account"
+      prompt: "select_account",
+      redirect_uri: BASE_URL + "/auth/google/callback"
     }));
   } catch (error) {
     next(error);
