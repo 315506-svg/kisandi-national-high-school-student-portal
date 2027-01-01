@@ -408,15 +408,30 @@
       e.preventDefault();showView("home");setTimeout(()=>document.querySelector(el.getAttribute("href"))?.scrollIntoView({behavior:"smooth"}),100);
     }));
     document.getElementById("menuToggle").addEventListener("click",()=>{const wrap=document.getElementById("navWrap");const open=wrap.classList.toggle("open");document.getElementById("menuToggle").setAttribute("aria-expanded",String(open));});
-    document.querySelectorAll("[data-logout]").forEach(b=>b.addEventListener("click",()=>{currentUser=null;showView("home")}));
+    document.querySelectorAll("[data-logout]").forEach(b=>b.addEventListener("click",async()=>{
+      try{await fetch(AUTH_API+"/auth/logout",{method:"POST",credentials:"include"});}catch{}
+      currentUser=null;showView("home");
+    }));
 
-    // Identity-provider buttons are deliberately non-authenticating placeholders.
-    // Live DepEd / Microsoft OAuth must be configured on a trusted backend.
+    const AUTH_API = "https://kisandi-portal-auth.onrender.com";
+
+    async function syncAuthSession(){
+      try{
+        const response=await fetch(AUTH_API+"/auth/session",{credentials:"include"});
+        if(!response.ok)return;
+        const user=await response.json();
+        currentUser={role:user.role,username:user.email};
+        showView(user.role);
+        if(user.role==="student")document.getElementById("studentWelcome").textContent="Welcome, "+user.name+". Review your recorded grades below.";
+      }catch{}
+    }
+    syncAuthSession();
+
     document.getElementById("depedLogin").addEventListener("click",()=>{
-      document.getElementById("loginStatus").textContent="DepEd sign-in is not connected in this offline preview. Live setup needs the approved DepEd identity provider, registered application, redirect URL, and server-side token validation.";
+      window.location.href=AUTH_API+"/auth/google/start";
     });
     document.getElementById("microsoftLogin").addEventListener("click",()=>{
-      document.getElementById("loginStatus").textContent="Microsoft sign-in is not connected in this offline preview. Live setup needs the school's Microsoft Entra tenant, app registration, redirect URL, and server-side token validation.";
+      window.location.href=AUTH_API+"/auth/microsoft/start";
     });
 
     // Demo-only credentials. Replace with server-side authentication before deployment.
