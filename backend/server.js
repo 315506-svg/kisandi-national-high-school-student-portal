@@ -114,9 +114,27 @@ async function googleSheetsRequest(url, method = "GET", body) {
   return result;
 }
 
+const GOOGLE_SHEET_READ_CACHE_TTL_MS = 20000;
+const googleSheetReadCache = new Map();
+
 async function readGoogleSheet(range) {
-  const result = await googleSheetsRequest(googleSheetRangeUrl(range));
-  return result.values || [];
+  const now = Date.now();
+  const cached = googleSheetReadCache.get(range);
+  if (cached && cached.expiresAt > now) return cached.promise;
+  const entry = { expiresAt: now + GOOGLE_SHEET_READ_CACHE_TTL_MS, promise: null };
+  entry.promise = googleSheetsRequest(googleSheetRangeUrl(range))
+    .then(result => result.values || [])
+    .catch(error => {
+      if (googleSheetReadCache.get(range) === entry) googleSheetReadCache.delete(range);
+      throw error;
+    });
+  googleSheetReadCache.set(range, entry);
+  return entry.promise;
+}
+
+function invalidateGoogleSheetReadCache(range) {
+  if (range) googleSheetReadCache.delete(range);
+  else googleSheetReadCache.clear();
 }
 
 function normalizeStudentId(value) {
@@ -208,7 +226,7 @@ app.post("/grades/import", requireGradeAdmin, async (req, res) => {
       if (!row.studentId || !row.studentName || !row.gradeLevel || !row.subject ||
           !row.period || !row.schoolYear || String(input.grade ?? "").trim() === "" ||
           !Number.isFinite(row.grade) || row.grade < 0 || row.grade > 100) {
-        return res.status(400).json({ error: "Row " + (index + 2) + " is missing a required value or has a grade outside 0Ã¢â‚¬â€œ100." });
+        return res.status(400).json({ error: "Row " + (index + 2) + " is missing a required value or has a grade outside 0ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“100." });
       }
       if (!activeStudentIds.has(normalizeStudentId(row.studentId))) {
         return res.status(400).json({ error: "Row " + (index + 2) + " has a Student ID that is not active in the Students sheet." });
@@ -237,6 +255,7 @@ app.post("/grades/import", requireGradeAdmin, async (req, res) => {
           row.period, row.grade, row.schoolYear
         ]) }
       );
+      invalidateGoogleSheetReadCache("Grades!A:G");
     }
     return res.json({ inserted: newRows.length, duplicates });
   } catch (error) {
@@ -256,6 +275,7 @@ app.delete("/grades/:id", requireGradeAdmin, async (req, res) => {
       "POST",
       {}
     );
+    invalidateGoogleSheetReadCache("Grades!A:G");
     return res.json({ ok: true });
   } catch (error) {
     console.error("Grade delete failed:", error.message);
