@@ -101,6 +101,10 @@
     .faq-q{width:100%;border:0;background:transparent;padding:17px 4px;text-align:left;font-weight:700;display:flex;justify-content:space-between;gap:12px;color:var(--ink)}
     .faq-a{padding:0 4px 17px;color:var(--muted)}
     .contact-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:28px;align-items:start}
+    .contact-help{background:#0c4334;color:#fff;border-color:#0c4334;min-height:290px}
+    .contact-help p{color:#e5efe9;margin:12px 0}
+    .contact-help strong{display:block;margin-top:24px}
+    .support-form .form-msg{min-height:1.3em}
     label{display:block;font-weight:700;font-size:.86rem;margin:12px 0 6px}
     input,select,textarea{width:100%;border:1px solid #d8d9c8;background:#fffefa;border-radius:10px;padding:11px 12px;color:var(--ink)}
     textarea{min-height:115px;resize:vertical}
@@ -255,12 +259,20 @@
         </div>
       </section>
 
-      <section class="section compact" id="contact">
+            <section class="section compact" id="contact">
         <div class="container">
-          <div class="section-head reveal"><div class="eyebrow" style="color:#987044">We're here to help</div><h2>Contact the school</h2><p>Send a question about portal access or grade-record assistance.</p></div>
+          <div class="section-head reveal"><div class="eyebrow" style="color:#987044">We're here to help</div><h2>Need assistance?</h2><p>Send a message about portal access or a grade record. Your message will be saved in the private Google Sheet.</p></div>
           <div class="contact-grid">
-            <div class="card reveal"><h3>Kisandi National High School</h3><p class="muted">For official assistance, please contact the school office or your class adviser.</p><iframe class="map" title="Map showing Kisandi National High School search location" loading="lazy" src="https://www.google.com/maps?q=Kisandi%20National%20High%20School%2C%20Gingoog%20City%2C%20Philippines&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
-            <div class="card reveal"><h3>Need help?</h3><p class="muted">For portal access or grade-record assistance, contact the school office or your class adviser through an official school channel.</p></div>
+            <div class="card contact-help reveal"><h3>We're here to help.</h3><p>For account access, grade-record corrections, or portal questions, send a message through this form.</p><strong>KISANDI NATIONAL HIGH SCHOOL</strong><p>Use your authorized school account. Your verified account email will be included with your message.</p></div>
+            <div class="card reveal">
+              <form id="supportForm" class="support-form">
+                <label for="supportName">Your name</label><input id="supportName" name="name" maxlength="120" required placeholder="Full name">
+                <label for="supportSubject">Subject</label><input id="supportSubject" name="subject" maxlength="160" required placeholder="How can we help?">
+                <label for="supportMessage">Message</label><textarea id="supportMessage" name="message" maxlength="5000" required placeholder="Describe your concern..."></textarea>
+                <button class="btn btn-dark" type="submit" style="margin-top:14px">Send message <i class="fa-solid fa-arrow-right"></i></button>
+                <p id="supportStatus" class="form-msg" role="status" aria-live="polite"></p>
+              </form>
+            </div>
           </div>
         </div>
       </section>
@@ -457,6 +469,22 @@
       window.location.href=AUTH_API+"/auth/microsoft/start";
     });
 
+    document.getElementById("supportForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form=event.currentTarget;
+      const status=document.getElementById("supportStatus");
+      if(!currentUser){status.textContent="Please sign in with your school account before sending a message.";showView("login");return;}
+      const button=form.querySelector('button[type="submit"]');
+      const payload={name:document.getElementById("supportName").value.trim(),subject:document.getElementById("supportSubject").value.trim(),message:document.getElementById("supportMessage").value.trim()};
+      button.disabled=true;status.textContent="Sending message...";
+      try{
+        const response=await fetch(AUTH_API+"/support/messages",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.error||"Could not send the message.");
+        form.reset();status.textContent="Your message was sent to the portal administrator.";
+      }catch(error){status.textContent=error.message;}
+      finally{button.disabled=false;}
+    });
     // Administrator grade entry writes through the authenticated backend to Google Sheets.
     document.getElementById("gradeForm").addEventListener("submit",async e=>{
       e.preventDefault();const row={studentId:document.getElementById("studentId").value.trim(),studentName:document.getElementById("studentName").value.trim(),gradeLevel:document.getElementById("gradeLevel").value,subject:document.getElementById("subject").value.trim(),period:document.getElementById("period").value,grade:Number(document.getElementById("grade").value),schoolYear:document.getElementById("schoolYear").value.trim()};
